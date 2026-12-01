@@ -71,18 +71,21 @@ jobs:
       - name: Publicar GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           ls -la release-assets
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               release-assets/java-sort-analyzer.jar \
               release-assets/JavaSortAnalyzer-Windows.zip \
+              --repo "$GH_REPO" \
               --clobber
           else
             gh release create "$TAG" \
               release-assets/java-sort-analyzer.jar \
               release-assets/JavaSortAnalyzer-Windows.zip \
+              --repo "$GH_REPO" \
               --title "Java Sort Analyzer $TAG" \
               --generate-notes
           fi
