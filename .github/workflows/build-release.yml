@@ -3,7 +3,13 @@ name: Build & Package Java Sort Analyzer
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-jar-and-test:
@@ -44,3 +50,39 @@ jobs:
         with:
           name: JavaSortAnalyzer-Windows
           path: dist/JavaSortAnalyzer-Windows.zip
+
+  release:
+    needs: [ build-jar-and-test, package-windows ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: java-sort-analyzer-jar
+          path: release-assets
+      - name: Baixar pacote Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: JavaSortAnalyzer-Windows
+          path: release-assets
+      - name: Publicar GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la release-assets
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release-assets/java-sort-analyzer.jar \
+              release-assets/JavaSortAnalyzer-Windows.zip \
+              --clobber
+          else
+            gh release create "$TAG" \
+              release-assets/java-sort-analyzer.jar \
+              release-assets/JavaSortAnalyzer-Windows.zip \
+              --title "Java Sort Analyzer $TAG" \
+              --generate-notes
+          fi
